@@ -4,7 +4,7 @@ Target: NAACL 2027 System Demonstrations, deadline **4 Dec 2026 (AoE)**. Submiss
 
 ## 1. Hosting (done)
 
-Live at **https://ethanpany.github.io/byte-pair-lens/** — GitHub Pages, deploy from branch `master`, folder `/docs`. Every merge to `master` redeploys automatically. Day-to-day work happens on the `ethanpany` branch.
+Live at **https://ethanpany.github.io/tofu/** — GitHub Pages, deploy from branch `master`, folder `/docs`. Every merge to `master` redeploys automatically. Day-to-day work happens on the `ethanpany` branch.
 
 `byte-pair-lens.vercel.app` is a separate, manual deploy of the original version. It is not connected to this repo and stays untouched until submission.
 
