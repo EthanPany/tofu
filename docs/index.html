@@ -388,13 +388,16 @@ if(new URLSearchParams(location.search).get('design')==='tofu'){document.documen
 
   <div id="pane-tok" role="tabpanel" hidden>
   <section>
-    <textarea id="input" spellcheck="false" aria-label="Text to tokenize">Quando fiam uti chelidon — O swallow swallow
-Le Prince d'Aquitaine à la tour abolie
-These fragments I have shored against my ruins
-Why then Ile fit you. Hieronymo's mad againe.
-दत्त। दयध्वम्। दाम्यत।
-शान्तिः शान्तिः शान्तिः</textarea>
+    <textarea id="input" spellcheck="false" aria-label="Text to tokenize">今天天气很好。The weather is nice today. 날씨가 좋다 — numéro 2024!</textarea>
     <div class="samples" id="samples">
+      <button data-s="今天天气很好。">今天天气很好</button>
+      <button data-s="我爱你，语言模型。">我爱你，语言模型</button>
+      <button data-s="龘齉爨靐">龘齉爨靐</button>
+      <button data-s="Większość programów używa UTF-8.">Polish</button>
+      <button data-s="The quick brown fox jumps over the lazy dog.">English</button>
+      <button data-s="def tokenize(text: str) -> list[int]:
+    return [ord(c) for c in text]">Python</button>
+      <button data-s="😀🎉 ≥ 1234567">😀🎉 ≥ 1234567</button>
       <button data-s="Quando fiam uti chelidon — O swallow swallow
 Le Prince d&#x27;Aquitaine à la tour abolie
 These fragments I have shored against my ruins
@@ -412,11 +415,6 @@ svapnaṃ ca vidyud abhraṃ ca evaṃ draṣṭavyaṃ saṃskṛtam" title="Th
 کزین برتر اندیشه برنگذرد" title="Ferdowsi, Shahnameh, the opening couplet (Persian)">شاهنامه</button>
       <button data-s="𓊪𓏏𓍯𓃭𓐝𓇌𓋴
 ΠΤΟΛΕΜΑΙΟΣ" title="The name Ptolemy as on the Rosetta Stone: Egyptian hieroglyphs and Greek">Rosetta Stone</button>
-      <button data-s="今天天气很好😂" title="The sentence of the paper&#x27;s Figure 1">今天天气很好😂</button>
-      <button data-s="龘齉爨靐" title="Rare Han characters">龘齉爨靐</button>
-      <button data-s="def tokenize(text: str) -&gt; list[int]:
-    return [ord(c) for c in text]" title="Source code">Python</button>
-      <button data-s="😀🎉 ≥ 1234567" title="Emoji, symbols and digits">😀🎉 ≥ 1234567</button>
     </div>
     <div class="stats" id="stats"></div>
     <div class="strip" id="strip"></div>
