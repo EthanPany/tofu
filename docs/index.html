@@ -63,6 +63,7 @@ button,input,select,textarea{font:inherit;color:inherit;border-radius:0}
 .rail,.dockrail{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .chip .meta{display:none;font-family:var(--mono);font-size:.72rem;opacity:.7}
 .chip[aria-checked="true"] .meta{display:inline}
+.cmphead .nm .off{font-family:var(--mono);font-size:.74rem;font-weight:400;color:var(--muted);margin-left:6px}
 .gsep{align-self:center;width:1px;height:18px;background:var(--line);margin:0 3px}
 .chip.own{border-style:dashed;color:var(--muted)}
 .chip.own:hover{color:var(--fg)}
@@ -168,7 +169,17 @@ td.hex,td.num,.mono{font-family:var(--mono);font-size:.82rem}
 .headline .more b{color:var(--fg);font-weight:600}
 .mapnav{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .scriptchips{display:contents}
-.maplegend input{flex:0 1 240px;min-width:170px;margin-left:auto}
+.maplegend .findwrap{position:relative;display:flex;flex:0 1 240px;min-width:170px;margin-left:auto}
+.maplegend .findwrap input{flex:1;min-width:0;width:100%}
+.findpick{position:absolute;z-index:25;top:calc(100% + 6px);right:0;width:max(100%,280px);max-height:320px;overflow:auto;background:var(--bg);border:1px solid var(--fg);box-shadow:0 8px 28px rgba(17,17,17,.16);padding:6px;display:grid;gap:2px;font-size:.86rem}
+.findpick p{margin:0;padding:6px 8px;color:var(--muted)}
+.findpick button{display:grid;grid-template-columns:10px 2.2em 5.6em 1fr;align-items:center;gap:8px;padding:6px 8px;background:none;border:0;color:var(--fg);text-align:left;cursor:pointer;font-size:inherit}
+.findpick button:hover,.findpick button:focus-visible{background:color-mix(in srgb,var(--fg) 7%,var(--bg));outline:0}
+.findpick .st{width:10px;height:10px;background:var(--split)}
+.findpick .st.w{background:var(--whole)}
+.findpick .g{font-size:1.15rem;line-height:1.3;text-align:center;white-space:nowrap;font-family:var(--sans)}
+.findpick .cp{font-family:var(--mono);font-size:.78rem}
+.findpick .bn{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mapscroll{overflow:auto;border:1px solid var(--line);background:var(--bg);position:relative}
 .mapscroll.block{max-height:74vh}
 .mapscroll canvas{display:block;cursor:crosshair}
@@ -327,13 +338,13 @@ if(new URLSearchParams(location.search).get('design')==='tofu'){document.documen
       <option value="o200k_base">GPT-4o / o1 · o200k_base · 200k tokens</option>
     </optgroup>
     <optgroup label="Open models · byte-level BPE">
-      <option value="llama3.1">Llama 3.1 (Meta) · 128k tokens</option>
-      <option value="qwen3">Qwen3 (Alibaba) · 152k tokens</option>
-      <option value="deepseek-v3">DeepSeek-V3 · 129k tokens</option>
+      <option value="llama3.1">Llama 3.1 (Meta) · meta-llama/Llama-3.1-8B · 128k tokens</option>
+      <option value="qwen3">Qwen3 (Alibaba) · Qwen/Qwen3-8B · 152k tokens</option>
+      <option value="deepseek-v3">DeepSeek-V3 · deepseek-ai/DeepSeek-V3 · 129k tokens</option>
     </optgroup>
     <optgroup label="Open models · BPE with byte fallback">
-      <option value="gemma3">Gemma 3 (Google) · 262k tokens</option>
-      <option value="mistral-v0.3">Mistral 7B v0.3 · 33k tokens</option>
+      <option value="gemma3">Gemma 3 (Google) · google/gemma-3-4b-it · 262k tokens</option>
+      <option value="mistral-v0.3">Mistral 7B v0.3 · mistralai/Mistral-7B-v0.3 · 33k tokens</option>
     </optgroup>
     <optgroup label="Your own" id="owngroup">
       <option value="__upload">Load a tokenizer.json from your computer…</option>
@@ -364,7 +375,8 @@ if(new URLSearchParams(location.search).get('design')==='tofu'){document.documen
       <div class="mlegend maplegend"><span class="whole" id="lgwhole">one whole token</span><span class="none" id="lgsplit">split into bytes</span><span class="fragrow" id="lgfrag" hidden>row prefix is a fragment token</span><span class="empty" id="lgempty" title="Unassigned, or outside this block">no character</span><span class="tip" id="maptip"></span>
         <div class="pills viewseg zoomseg" id="zoomseg" role="group" aria-label="Cell size" hidden><button id="zout" title="Smaller cells" aria-label="Smaller cells">−</button><button id="zin" title="Larger cells" aria-label="Larger cells">+</button></div>
         <div class="pills viewseg" id="viewseg" role="radiogroup" aria-label="View" hidden><button role="radio" data-v="compact" aria-checked="true" title="The 64 columns fitted to the page">Compact</button><button role="radio" data-v="detailed" aria-checked="false" title="Larger characters, a side panel, and a red mark on rows whose byte prefix is itself a token">Detailed</button></div>
-        <input type="search" id="blocksearch" list="blocklist" placeholder="Find any Unicode block…" aria-label="Jump to a Unicode block">
+        <span class="findwrap"><input type="search" id="blocksearch" list="blocklist" placeholder="Find a character or a block…" aria-label="Find a character, a code point or a Unicode block" title="Type a character (好), a code point (U+597D), some text, or a block name, then Enter">
+        <div class="findpick" id="findpick" hidden></div></span>
         <datalist id="blocklist"></datalist>
       </div>
       <div class="mapwrap" id="mapwrap">
@@ -471,7 +483,7 @@ svapnaṃ ca vidyud abhraṃ ca evaṃ draṣṭavyaṃ saṃskṛtam" title="Th
     </section>
   </div>
 
-  <footer><a href="licenses.html">Licenses</a><a href="https://github.com/EthanPany/byte-pair-lens">GitHub</a></footer>
+  <footer><a href="licenses.html">Licenses</a><a href="https://github.com/tofu-tokenizer-map/tofu-tokenizer-map.github.io">GitHub</a></footer>
 </div>
 
 <script src="bpe.js?v=95626c6d4dff"></script>
@@ -482,6 +494,8 @@ svapnaṃ ca vidyud abhraṃ ca evaṃ draṣṭavyaṃ saṃskṛtam" title="Th
 (function(){
 const $=s=>document.querySelector(s);
 const TOKCOL=['t1','t2','t3','t4','t5'];
+/* official name of each tokenizer: the tiktoken encoding, or the Hugging Face repository the tokenizer.json comes from (scripts/build_hf_vocab.py) */
+const OFFICIAL={'r50k_base':'r50k_base','cl100k_base':'cl100k_base','o200k_base':'o200k_base','llama3.1':'meta-llama/Llama-3.1-8B','qwen3':'Qwen/Qwen3-8B','deepseek-v3':'deepseek-ai/DeepSeek-V3','gemma3':'google/gemma-3-4b-it','mistral-v0.3':'mistralai/Mistral-7B-v0.3'};
 const cache={}; let V=null, curEnc='o200k_base', booted=false, tokDirty=true;
 const encU=new TextEncoder();
 
@@ -1093,8 +1107,44 @@ const SHORTB={...Object.fromEntries(OVLABEL),...Object.fromEntries(MORE),ascii:'
   const opts=[...ByteMap.FEATURED.map(b=>[b.id,b.name]),...ByteMap.ALL.map(b=>[b.id,`${b.name} · ${U(b.lo)}–${b.hi.toString(16).toUpperCase()}`])];
   $('#blocklist').innerHTML=opts.map(([,t])=>`<option value="${t.replace(/"/g,'&quot;')}"></option>`).join('');
   const byText=new Map(opts.map(([id,t])=>[t,id]));
-  const jump=e=>{const id=byText.get(e.target.value);if(id){setBlock(id);e.target.value='';e.target.blur();}};
-  $('#blocksearch').addEventListener('change',jump); $('#blocksearch').addEventListener('input',jump);
+  /* One box: a block name, a character, a code point (U+597D), or some text whose characters are listed to pick from. */
+  const box=$('#blocksearch'), pick=$('#findpick');
+  const done=()=>{box.value='';pick.hidden=true;pick.innerHTML='';box.blur();};
+  const say=t=>{pick.innerHTML=`<p>${t}</p>`;pick.hidden=false;};
+  const homeOf=cp=>{const b=ByteMap.blockOf(cp);return b?(ByteMap.FEATURED.find(q=>b.lo>=q.lo&&b.hi<=q.hi)||b):null;};
+  function goChar(cp){
+    const b=homeOf(cp);
+    if(!b){say(`${U(cp)} is not in any Unicode block.`);return;}
+    if(!assignedBits()[cp]){say(`${U(cp)} is unassigned (${esc(b.name)}).`);return;}
+    done(); setBlock(b.id); pinned=cp; drawMap();
+    const {D,cell,headH}=mapInfo, x=LABELW+(cp&63)*(cell+GAP), y=headH+((cp>>6)-D.r0)*(cell+GAP), sc=$('#mapscroll');
+    if(sc.scrollHeight>sc.clientHeight+4)sc.scrollTop=Math.max(0,y-sc.clientHeight/2);
+    let rc=$('#map').getBoundingClientRect();
+    if(rc.top+y<60||rc.top+y>innerHeight-80){window.scrollBy(0,rc.top+y-innerHeight/2);rc=$('#map').getBoundingClientRect();}
+    showDetail(cp); placeCard({clientX:rc.left+x+cell,clientY:rc.top+y+cell}); writeHash();
+  }
+  function listChars(cps){
+    const B=bitsFor(curEnc);
+    pick.innerHTML=cps.map(cp=>{const b=homeOf(cp),ch=String.fromCodePoint(cp);return `<button data-cp="${cp}" title="Show ${U(cp)} on the map"><span class="st${B&&B[cp]?' w':''}"${B?'':' hidden'}></span><span class="g">${Fallback.html(cp,(MARK.test(ch)?'◌':'')+ch)}</span><span class="cp">${U(cp)}</span><span class="bn">${b?esc(SHORTB[b.id]||b.name):'no block'}</span></button>`;}).join('');
+    pick.hidden=false; Fallback.settle&&Fallback.settle();
+  }
+  function find(q,enter){
+    q=q.trim(); if(!q){pick.hidden=true;return;}
+    const id=byText.get(q); if(id){done();setBlock(id);return;}
+    const m=/^(?:U\+|0x)([0-9A-F]{1,6})$/i.exec(q);
+    if(m){if(!enter)return;const cp=parseInt(m[1],16);if(cp>0x10FFFF||(cp>=0xD800&&cp<=0xDFFF)){say('Not a code point.');return;}goChar(cp);return;}
+    const cps=[...new Set([...q].map(c=>c.codePointAt(0)).filter(c=>!/\s/.test(String.fromCodePoint(c))))];
+    if(cps.length===1&&(enter||cps[0]>=0x80)){goChar(cps[0]);return;} // one non-ASCII character needs no Enter
+    if(!enter){pick.hidden=true;return;}
+    const lq=q.toLowerCase(), nm=([id,t])=>[t.split(' · ')[0].toLowerCase(),(SHORTB[id]||'').toLowerCase()], hit=opts.find(o=>nm(o).includes(lq))||/^[\x20-\x7E]+$/.test(q)&&opts.find(([,t])=>t.toLowerCase().startsWith(lq))||(/^[\x20-\x7E]{3,}$/.test(q)&&opts.find(([,t])=>t.toLowerCase().includes(lq)));
+    if(hit){done();setBlock(hit[0]);return;}
+    listChars(cps.slice(0,40));
+  }
+  box.addEventListener('input',e=>{if(!e.isComposing)find(box.value,false);});
+  box.addEventListener('compositionend',()=>find(box.value,false));
+  box.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();find(box.value,true);}else if(e.key==='Escape'){pick.hidden=true;}});
+  pick.addEventListener('click',e=>{const b=e.target.closest('button[data-cp]');if(b)goChar(+b.dataset.cp);});
+  document.addEventListener('click',e=>{if(!e.target.closest('.findwrap'))pick.hidden=true;});
 })();
 function updateMapNav(){
   const id=$('#blocksel').value, blk=BLOCK[id], ov=id==='overview';
@@ -1300,7 +1350,7 @@ function renderCovTable(){
   let scripts=ByteMap.FEATURED.slice();
   if(covSort){const v=b=>{const r=covCell(covSort,b.id);return r&&r[covMetric]!==null?r[covMetric]:-1;};scripts.sort((a,b)=>covMetric==='tokPerChar'?v(a)-v(b):v(b)-v(a));}
   const few=sid=>FREQ.scripts[sid]&&FREQ.scripts[sid].total<10000;
-  let h='<thead><tr><th>Script</th>'+toks.map(([e,sh])=>`<th data-enc="${e}"${covSort===e?' aria-sort="descending"':''} title="Sort by ${sh}">${sh}</th>`).join('')+'</tr></thead><tbody>';
+  let h='<thead><tr><th>Script</th>'+toks.map(([e,sh])=>`<th data-enc="${e}"${covSort===e?' aria-sort="descending"':''} title="${sh}${OFFICIAL[e]?' · '+OFFICIAL[e]:''}. Sort by this column">${sh}</th>`).join('')+'</tr></thead><tbody>';
   for(const b of scripts){
     h+=`<tr><td class="sname">${b.name}${covMetric!=='wholeAll'&&few(b.id)?' †':''}<small>${b.langs}</small></td>`;
     for(const [e] of toks){
@@ -1504,7 +1554,7 @@ function chipHTML(o,first){
   if(v==='__upload')return `<span class="gsep" aria-hidden="true"></span><button class="chip own" data-enc="__upload" title="Load a Hugging Face tokenizer.json from your computer. It stays in this tab and is never uploaded.">${Logos.svg('own:')}<span>Your tokenizer.json</span></button>`;
   const [nm,size]=SHORT[v]||[o.textContent.split(' · ')[0],o.textContent.split(' · ').pop().replace(' tokens','')];
   const sep=first?'<span class="gsep" aria-hidden="true"></span>':'';
-  return `${sep}<button class="chip${busyEnc===v?' busy':''}" role="radio" aria-checked="${v===curEnc}" data-enc="${v}" title="${o.textContent}${saved.has(v)?' · saved on this device':sizes[v]?' · '+mb(sizes[v])+' download, kept on this device afterwards':''}">${Logos.svg(v)}<span>${nm}</span><span class="meta">${size}</span></button>`;
+  return `${sep}<button class="chip${busyEnc===v?' busy':''}" role="radio" aria-checked="${v===curEnc}" data-enc="${v}" title="${o.textContent}${saved.has(v)?' · saved on this device':sizes[v]?' · '+mb(sizes[v])+' download, kept on this device afterwards':''}">${Logos.svg(v)}<span>${nm}</span><span class="meta">${OFFICIAL[v]?`<span class="off">${OFFICIAL[v]}</span> · `:''}${size}</span></button>`;
 }
 function renderPickers(){
   const groups=[...$('#encsel').querySelectorAll('optgroup')];
@@ -1553,6 +1603,7 @@ $('#ownfile').addEventListener('change',async e=>{
 /* ---- Compare ---- */
 let cmpSel=['r50k_base','cl100k_base','o200k_base','qwen3'], cmpBusy=0;
 function encOptions(){return [...$('#encsel').options].filter(o=>o.value!=='__upload').map(o=>({enc:o.value,label:(SHORT[o.value]||[o.textContent.split(' · ')[0]])[0]}));}
+const offTag=e=>OFFICIAL[e]?` <span class="off">${OFFICIAL[e]}</span>`:'';
 function renderCmpPick(){
   $('#cmppick').innerHTML=encOptions().map(({enc,label})=>{const on=cmpSel.includes(enc);return `<label><input type="checkbox" value="${enc}"${on?' checked':''}${!on&&cmpSel.length>=4?' disabled':''}>${label}</label>`;}).join('');
 }
@@ -1561,7 +1612,7 @@ async function renderCompare(){
   renderCmpPick();
   const text=$('#cmpinput').value, nchars=[...text].length, job=++cmpBusy;
   const rows=$('#cmprows');
-  rows.innerHTML=cmpSel.map(e=>`<div class="cmprow" data-enc="${e}"><div class="cmphead"><span class="nm">${encOptions().find(o=>o.enc===e)?.label||e}</span><span class="loading">loading…</span></div></div>`).join('');
+  rows.innerHTML=cmpSel.map(e=>`<div class="cmprow" data-enc="${e}"><div class="cmphead"><span class="nm">${encOptions().find(o=>o.enc===e)?.label||e}${offTag(e)}</span><span class="loading">loading…</span></div></div>`).join('');
   Loader.hold();
   let loaded; try{loaded=await Promise.all(cmpSel.map(e=>load(e).then(Vx=>({e,Vx}),err=>({e,err:err.message}))));}finally{Loader.release();}
   if(job!==cmpBusy)return; // a newer render started
@@ -1571,9 +1622,9 @@ async function renderCompare(){
   for(const r of res){
     const div=document.createElement('div'); div.className='cmprow';
     const label=encOptions().find(o=>o.enc===r.e)?.label||r.e;
-    if(r.err){div.innerHTML=`<div class="cmphead"><span class="nm">${label}</span><span>could not load: ${r.err}</span></div>`;rows.append(div);continue;}
+    if(r.err){div.innerHTML=`<div class="cmphead"><span class="nm">${label}${offTag(r.e)}</span><span>could not load: ${r.err}</span></div>`;rows.append(div);continue;}
     const n=r.ids.length;
-    div.innerHTML=`<div class="cmphead"><span class="nm">${label}</span><span>tokens <b>${n}</b>${n>min?` (${(n/min).toFixed(2)}× the fewest)`:' (fewest)'}</span><span>tokens/char <b>${nchars?(n/nchars).toFixed(2):'–'}</b></span><span>fragments <b>${r.frags}</b></span><span class="cmpbar" aria-hidden="true"><span style="width:${(100*min/Math.max(1,n)).toFixed(1)}%"></span></span></div><div class="strip compact"></div>`;
+    div.innerHTML=`<div class="cmphead"><span class="nm">${label}${offTag(r.e)}</span><span>tokens <b>${n}</b>${n>min?` (${(n/min).toFixed(2)}× the fewest)`:' (fewest)'}</span><span>tokens/char <b>${nchars?(n/nchars).toFixed(2):'–'}</b></span><span>fragments <b>${r.frags}</b></span><span class="cmpbar" aria-hidden="true"><span style="width:${(100*min/Math.max(1,n)).toFixed(1)}%"></span></span></div><div class="strip compact"></div>`;
     fillStrip(div.querySelector('.strip'),r.Vx,r.ids,true);
     rows.append(div);
   }
