@@ -398,6 +398,23 @@ if(new URLSearchParams(location.search).get('design')==='tofu'){document.documen
       <button data-s="def tokenize(text: str) -> list[int]:
     return [ord(c) for c in text]">Python</button>
       <button data-s="😀🎉 ≥ 1234567">😀🎉 ≥ 1234567</button>
+      <button data-s="Quando fiam uti chelidon — O swallow swallow
+Le Prince d&#x27;Aquitaine à la tour abolie
+These fragments I have shored against my ruins
+Why then Ile fit you. Hieronymo&#x27;s mad againe.
+दत्त। दयध्वम्। दाम्यत।
+शान्तिः शान्तिः शान्तिः" title="T. S. Eliot, The Waste Land (1922), the closing lines as proposed for the default: Latin, French, English and Sanskrit">The Waste Land</button>
+      <button data-s="一切有為法，如夢幻泡影，
+如露亦如電，應作如是觀。
+तारका तिमिरं दीपो मायावश्यायबुद्बुदम् ।
+स्वप्नं च विद्युदभ्रं च एवं द्रष्टव्यं संस्कृतम् ॥
+tārakā timiraṃ dīpo māyāvaśyāya-budbudam
+svapnaṃ ca vidyud abhraṃ ca evaṃ draṣṭavyaṃ saṃskṛtam" title="The closing verse of the Diamond Sutra: Chinese, Sanskrit in Devanagari, and romanised Sanskrit">金剛經</button>
+      <button data-s="ἄνδρα μοι ἔννεπε, μοῦσα, πολύτροπον, ὃς μάλα πολλὰ" title="Homer, Odyssey, line 1, in polytonic Greek">Odyssey</button>
+      <button data-s="به نام خداوند جان و خرد
+کزین برتر اندیشه برنگذرد" title="Ferdowsi, Shahnameh, the opening couplet (Persian)">شاهنامه</button>
+      <button data-s="𓊪𓏏𓍯𓃭𓐝𓇌𓋴
+ΠΤΟΛΕΜΑΙΟΣ" title="The name Ptolemy as on the Rosetta Stone: Egyptian hieroglyphs and Greek">Rosetta Stone</button>
     </div>
     <div class="stats" id="stats"></div>
     <div class="strip" id="strip"></div>
@@ -699,6 +716,7 @@ function blockLite(enc,blk){
 const encode=str=>V.encode(str);
 
 function render(){
+  Fallback.need(Fallback.cpsOf($('#input').value)); // the textarea is not a text node, so ask for its fonts here
   if(!V)return;
   const s=$('#input').value; const ids=encode(s);
   const nbytes=encU.encode(s).length, nchars=[...s].length;
@@ -1640,7 +1658,9 @@ function writeHash(){const tab=currentTab();let h='#enc='+curEnc;if(tab==='tok')
 let switchSeq=0;
 function showPinned(){if(pinned!==null&&!$('#pane-map').hidden&&mapInfo&&!mapInfo.overview){showDetail(pinned);placeCard();}}
 // the Tokenize tab is only rendered while it is the one on screen (tokDirty)
-function renderTok(){render(); renderBars(); page=0; renderTable(); $('#tree').hidden=true; tokDirty=false;}
+// the input grows to show a whole example (the default is six lines), up to a cap
+function fitInput(){const t=$('#input');if(t.dataset.sized||!t.offsetParent)return;t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,260)+'px';}
+function renderTok(){fitInput();render(); renderBars(); page=0; renderTable(); $('#tree').hidden=true; tokDirty=false;}
 function renderV(){
   if(mapView==='detailed'&&!$('#pane-map').hidden&&mapInfo&&!mapInfo.overview&&!mapInfo.F)drawMap();
   if($('#pane-tok').hidden)tokDirty=true; else renderTok();
@@ -1662,7 +1682,7 @@ async function switchEnc(enc){
   }finally{if(blocking)Loader.release();}
 }
 $('#input').addEventListener('input',render);
-$('#samples').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('#input').value=b.dataset.s;render();});
+$('#samples').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('#input').value=b.dataset.s;delete $('#input').dataset.sized;fitInput();render();});
 $('#encsel').addEventListener('change',e=>{if(e.target.value==='__upload'){e.target.value=curEnc;$('#ownfile').click();return;}pickEnc(e.target.value);});
 $('#q').addEventListener('input',()=>{page=0;renderTable();});
 $('#catsel').addEventListener('change',()=>{page=0;renderTable();});
