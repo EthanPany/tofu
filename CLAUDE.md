@@ -4,12 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-TOFU (written T▯FU, "Tokens or Fragments of UTF-8"; formerly Byte Pair Lens, which the repository, the URL and internal names such as `bpl-data-v1` keep): a client-side visualiser for byte-level BPE tokenizers (r50k / cl100k / o200k), focused on how CJK text is split into UTF-8 bytes and merges. Target is a NAACL 2027 System Demonstrations submission (deadline 4 Dec 2026 AoE: live URL + ≤2.5-min video + ≤6-page paper). `HANDOFF.md` has the prioritised roadmap (HF `tokenizer.json` loading, non-Han script maps, coverage metrics table/CSV, side-by-side view) — read it before starting feature work.
+TOFU (written T▯FU, "Tokens or Fragments of UTF-8"; formerly Byte Pair Lens; the repository is `EthanPany/tofu` since the rename, while `byte-pair-lens.vercel.app`, local clone folders and internal names such as `bpl-data-v1` keep the old name): a client-side visualiser for byte-level BPE tokenizers (r50k / cl100k / o200k), focused on how CJK text is split into UTF-8 bytes and merges. Target is a NAACL 2027 System Demonstrations submission (deadline 4 Dec 2026 AoE: live URL + ≤2.5-min video + ≤6-page paper). `HANDOFF.md` has the prioritised roadmap (HF `tokenizer.json` loading, non-Han script maps, coverage metrics table/CSV, side-by-side view) — read it before starting feature work.
 
 ## Branches and deployment
 
 - Work on the `ethanpany` branch; merge to `master` via PR to publish.
-- `master` auto-deploys to GitHub Pages (branch `master`, folder `/docs`) at https://ethanpany.github.io/byte-pair-lens/. Anything merged to `master` is public within a minute or two.
+- `master` auto-deploys to GitHub Pages (branch `master`, folder `/docs`) at https://ethanpany.github.io/tofu/. Anything merged to `master` is public within a minute or two.
 - Do **not** deploy to `byte-pair-lens.vercel.app`. It is deliberately kept on the original version during development and is not connected to the repo; it gets updated once, by hand, before submission.
 
 ## Commands
@@ -63,6 +63,7 @@ No bundler, linter or test framework. To test one tokenizer, pass its name. Add 
 - First paint and switching: the byte map draws from `docs/whole.json` (bitmaps of whole-token code points, `bitsFor()`, `overviewLite()`, `blockLite()` in `index.html`), not from a vocabulary, so it is on screen before anything large is downloaded and redraws at once on a switch. `V` is `null` while the vocabulary for `curEnc` is still loading; anything that needs it must check. The Tokenize tab renders only while visible (`tokDirty`).
 - Vocabularies are built in a Web Worker: `bpe.js` doubles as the worker script (`new Worker(bpe.js)`), reads the file from Cache Storage, runs `BPE.pack()` and transfers flat tables; the page calls `BPE.unpack()`. Falls back to `BPE.load()` on the main thread when workers or Cache Storage are unavailable. `load(j, P)` shares all code after the byte tables, and `check_pack.cjs` must stay green.
 - Block map has two views (`mapView`, the Compact/Detailed switch, `view=detailed` in the URL, remembered per browser). Compact is the default. Detailed is the layout of the paper's Figure 2 and must keep reproducing it: 22 px cells, detail in a side panel with the fields code point / UTF-8 / UTF-16 / status / encoding / prefix, and a red mark on rows whose prefix is a fragment token (`fragFor()`, from `whole.json`'s `frag`). The overview has no such switch.
+- Tokenizer labels: the model name stays the label (GPT-4, from `SHORT`); the official name (`OFFICIAL` in `index.html`: the tiktoken encoding, or the Hugging Face repository of `build_hf_vocab.py`) sits next to it on the selected chip and on the Compare rows, and in the tooltips elsewhere.
 - Default tokenizer is `o200k_base` (GPT-4o): the newest one has the fullest map, the older ones are a click away.
 - Byte map selector: the 15 scripts of `ByteMap.FEATURED` plus `MORE` in `index.html` (22 further Unicode blocks, also outlined and labelled on the overview; every other Unicode block gets a faint outline there). `MORE` is UI only: the Coverage tab, `coverage.json` and the paper's table keep the 15, so do not add scripts to `FEATURED` for the selector.
 - Wordmark: the box is drawn with CSS and holds a transparent U+25AF so the heading copies as T▯FU; the `title` on it defines tofu; the tagline next to it is the one line of explanation the header has.
