@@ -1,12 +1,12 @@
 # T▯FU: Tokens or Fragments of UTF-8
 
-Formerly Byte Pair Lens. The repository is now `tofu`; `byte-pair-lens.vercel.app` and internal names such as `bpl-data-v1` keep the old name.
+Formerly Byte Pair Lens. The repository now lives in the `tofu-tokenizer-map` organization; `byte-pair-lens.vercel.app` and internal names such as `bpl-data-v1` keep the old name.
 
 Interactive visualiser for how byte-level BPE tokenizers (GPT-2 / GPT-4 / GPT-4o) cut text into UTF-8 bytes and merges, with a vocabulary breakdown by script and a code-point coverage map for CJK.
 
 Everything runs client-side. No build step, no server.
 
-Live: https://ethanpany.github.io/tofu/ (deployed automatically from `master`).
+Live: https://tofu-tokenizer-map.github.io/ (deployed automatically from `master`).
 
 ## Layout
 
