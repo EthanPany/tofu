@@ -8,7 +8,7 @@ const DOCS = path.join(__dirname, '..', 'docs');
 const BPE = require(path.join(DOCS, 'bpe.js'));
 const ENC = ['r50k_base', 'cl100k_base', 'o200k_base', 'llama3.1', 'qwen3', 'deepseek-v3', 'gemma3', 'mistral-v0.3'];
 const TESTS = ['今天天气很好。The weather is nice today. 날씨가 좋다 — numéro 2024!', '龘齉爨靐 𠀀𠀁', '😀🎉 👍🏽 👨‍👩‍👧 🇨🇳', 'مرحبا بالعالم، كيف حالك؟', 'नमस्ते दुनिया', "def f(x):\n    return [ord(c) for c in x]\t# don't", '  leading spaces and nbsp ', '<|endoftext|> <s> </s> <bos>', 'Większość programów używa UTF-8.', ''];
-const CHARS = [...'aé߿ࠀ一龘가あ𠀀😀\u0080‍▁'];
+const CHARS = [...'aé߿ࠀ一龘가あ𠀀😀\u0080‍▁\u095F\u09DF\uFB2A\u{2F804}']; // the last four: rewritten by NFC (Qwen3)
 let bad = 0;
 const eq = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 for (const e of ENC) {

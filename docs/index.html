@@ -484,10 +484,10 @@ svapnaṃ ca vidyud abhraṃ ca evaṃ draṣṭavyaṃ saṃskṛtam" title="Th
   <footer><a href="licenses.html">Licenses</a><a href="https://github.com/tofu-tokenizer-map/tofu-tokenizer-map.github.io">GitHub</a></footer>
 </div>
 
-<script src="bpe.js?v=95626c6d4dff"></script>
+<script src="bpe.js?v=a37f03fc68a7"></script>
 <script src="hfimport.js"></script>
 <script src="logos.js"></script>
-<script src="bytemap.js?v=eaeafc73a60d"></script>
+<script src="bytemap.js?v=88df7838cd8e"></script>
 <script>
 (function(){
 const $=s=>document.querySelector(s);
@@ -697,7 +697,7 @@ function bitsFor(enc){
   if(WHOLE&&WHOLE.whole[enc])return bitsCache[enc]=expandRuns(WHOLE.whole[enc]);
   const v=ready[enc]; if(!v)return null;
   const keys=ByteMap.vocabKeys(v), A=assignedBits(), b=new Uint8Array(0x110000);
-  for(let cp=0;cp<0x110000;cp++){if(!A[cp])continue;const u=encU.encode(String.fromCodePoint(cp));if(keys.has(BPE.key(u,0,u.length)))b[cp]=1;}
+  for(let cp=0;cp<0x110000;cp++){if(!A[cp])continue;if(ByteMap.wholeChar(v,String.fromCodePoint(cp),keys))b[cp]=1;}
   return bitsCache[enc]=b;
 }
 function overviewLite(enc){
@@ -1252,29 +1252,32 @@ function cellAt(ev){
   if(x<0||y<0)return null; const c=Math.floor(x/(cell+GAP)), row=Math.floor(y/(cell+GAP));
   if(c<0||c>63||row<0||row>=D.rows||!D.state[row*64+c])return null; return ((D.r0+row)<<6)|c;
 }
+// a character the tokenizer rewrites before it looks it up (Qwen3, NFC): whole only if the rewritten text is one token
+const wholeIds=(ch,ids,b)=>ids.length===1&&(V.normChar(ch)!==ch||V.bytes[ids[0]].length===b.length);
+const normLine=(ch,label)=>{const n=V?V.normChar(ch):ch;return n===ch?'':`<dt title="This tokenizer rewrites the character (Unicode NFC) before it looks it up">${label}</dt><dd>${[...n].map(c=>U(c.codePointAt(0))).join(' ')}</dd>`};
 const bigGlyph=(cp,ch)=>`<div class="big">${Fallback.html(cp,(MARK.test(ch)?'◌':'')+ch)}</div>`;
 function showDetailSide(cp){ // the fields of the paper's figure
   const ch=String.fromCodePoint(cp), b=encU.encode(ch), kind=KIND(ch), F=fragFor(curEnc);
   let status, pieces;
   if(V){
-    const ids=V.splitChar(ch), whole=ids.length===1&&V.bytes[ids[0]].length===b.length;
+    const ids=V.splitChar(ch), whole=wholeIds(ch,ids,b);
     status=whole?'whole token':`<span class="inv">split into ${ids.length} tokens</span>`;
     pieces=ids.map(id=>{const t=V.text[id];return `<span class="${t===null?'frag':''}">${t===null?hex(V.bytes[id]):esc(t)}<small>#${id}</small></span>`}).join('');
   }else{status=bitsFor(curEnc)[cp]?'whole token':'<span class="inv">split</span>';pieces='…';}
   const pre=b.subarray(0,b.length-1);
   const prefixLine=pre.length>=2&&F?`<dt>prefix</dt><dd>${hex(pre)} ${F[cp>>6]?'is a fragment token':'is not a token'}</dd>`:'';
-  $('#detail').innerHTML=(kind?`<div class="big kind">${kind}</div>`:bigGlyph(cp,ch))+`<dl><dt>code point</dt><dd>${U(cp)}</dd><dt>UTF-8</dt><dd>${hex(b)} (${b.length} byte${b.length>1?'s':''})</dd><dt>UTF-16</dt><dd>${utf16(cp)}</dd><dt>status</dt><dd class="plain">${status}</dd><dt>encoding</dt><dd class="split">${pieces}</dd>${prefixLine}</dl>${pinned!==null?'<div class="foot">Pinned. Click it again or press Esc to release.</div>':''}`;
+  $('#detail').innerHTML=(kind?`<div class="big kind">${kind}</div>`:bigGlyph(cp,ch))+`<dl><dt>code point</dt><dd>${U(cp)}</dd><dt>UTF-8</dt><dd>${hex(b)} (${b.length} byte${b.length>1?'s':''})</dd><dt>UTF-16</dt><dd>${utf16(cp)}</dd>${normLine(ch,'normalised')}<dt>status</dt><dd class="plain">${status}</dd><dt>encoding</dt><dd class="split">${pieces}</dd>${prefixLine}</dl>${pinned!==null?'<div class="foot">Pinned. Click it again or press Esc to release.</div>':''}`;
   $('#detail').classList.toggle('pinned',pinned!==null);
 }
 // the card for one character, as the byte map shows it: the glyph, code point, bytes, and the tokens it becomes as
 // blocks (a byte fragment in the fragment colour). `lead` puts rows of its own first (the barcode adds rank and share).
 function charCard(cp,lead=''){
   const ch=String.fromCodePoint(cp), b=encU.encode(ch), kind=KIND(ch);
-  const ids=V.splitChar(ch), whole=ids.length===1&&V.bytes[ids[0]].length===b.length;
+  const ids=V.splitChar(ch), whole=wholeIds(ch,ids,b);
   const split=ids.map(id=>{const t=V.text[id];return `<span class="${t===null?'frag':''}">${t===null?hex(V.bytes[id]):esc(t)}</span>`}).join('');
   const pre=b.subarray(0,b.length-1), pk=BPE.key(pre,0,pre.length);
   const prefixLine=pre.length>=2&&vocabKeys().has(pk)&&!isTextToken(pk)?`<dt>Prefix</dt><dd>${hex(pre)} is a token</dd>`:'';
-  return (kind?`<div class="big kind">${kind}</div>`:bigGlyph(cp,ch))+`<dl>${lead}<dt>Code point</dt><dd>${U(cp)}</dd><dt>UTF-8</dt><dd>${hex(b)}</dd><dt>Tokens</dt><dd class="plain">${whole?'1, whole':'<span class="inv">split into '+ids.length+'</span>'}</dd><dt>Pieces</dt><dd class="split">${split}</dd>${prefixLine}</dl>`;
+  return (kind?`<div class="big kind">${kind}</div>`:bigGlyph(cp,ch))+`<dl>${lead}<dt>Code point</dt><dd>${U(cp)}</dd><dt>UTF-8</dt><dd>${hex(b)}</dd>${normLine(ch,'Normalised')}<dt>Tokens</dt><dd class="plain">${whole?'1, whole':'<span class="inv">split into '+ids.length+'</span>'}</dd><dt>Pieces</dt><dd class="split">${split}</dd>${prefixLine}</dl>`;
 }
 function showDetail(cp){
   const ch=String.fromCodePoint(cp), b=encU.encode(ch); lastCp=cp;
