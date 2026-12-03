@@ -28,7 +28,7 @@ URL = 'https://huggingface.co/datasets/wikimedia/wikipedia/resolve/refs%2Fconver
 # script id (as in docs/bytemap.js FEATURED) -> (lo, hi, languages)
 SCRIPTS = {
     'ascii':      (0x0000, 0x007F, ['en']),
-    'latin':      (0x0080, 0x024F, ['fr', 'de', 'es', 'pl', 'cs', 'hu', 'tr', 'pt']),
+    'latin':      (0x00C0, 0x024F, ['fr', 'de', 'es', 'pl', 'cs', 'hu', 'tr', 'pt']),
     'greek':      (0x0370, 0x03FF, ['el']),
     'cyrillic':   (0x0400, 0x04FF, ['ru', 'uk']),
     'hebrew':     (0x0590, 0x05FF, ['he']),

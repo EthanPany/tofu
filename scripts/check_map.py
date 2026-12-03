@@ -4,7 +4,8 @@ Usage:  python3 check_map.py [name ...]
 For each tokenizer and block, checks: which characters are whole tokens, how many row prefixes are
 fragment tokens, and the total tokens needed for the block's characters on their own. Hugging Face
 models are checked through the `tokenizers` library itself (vocab lookup and model.tokenize, which
-skips normalisation and pre-tokenisation like the map does); tiktoken files through their raw bytes.
+skips pre-tokenisation like the map does; a character the tokenizer's normaliser rewrites, Qwen3's NFC,
+goes through the full encode() instead, as in the paper's Figure 4); tiktoken files through their raw bytes.
 Exits non-zero on any mismatch. Unicode-version differences in "assigned" counts are reported.
 """
 import base64, json, subprocess, sys, unicodedata
@@ -16,7 +17,7 @@ HERE = Path(__file__).parent
 DOCS = HERE.parent / 'docs'
 TIKTOKEN = ['r50k_base', 'cl100k_base', 'o200k_base']
 BLOCKS = {  # must match docs/bytemap.js
-    'ascii': (0x0000, 0x007F), 'latin': (0x0080, 0x024F), 'greek': (0x0370, 0x03FF), 'cyrillic': (0x0400, 0x04FF),
+    'ascii': (0x0000, 0x007F), 'latin': (0x00C0, 0x024F), 'greek': (0x0370, 0x03FF), 'cyrillic': (0x0400, 0x04FF),
     'hebrew': (0x0590, 0x05FF), 'arabic': (0x0600, 0x06FF), 'devanagari': (0x0900, 0x097F), 'bengali': (0x0980, 0x09FF),
     'thai': (0x0E00, 0x0E7F), 'kana': (0x3040, 0x30FF), 'hangul': (0xAC00, 0xD7A3), 'han': (0x4E00, 0x9FFF),
     'hanA': (0x3400, 0x4DBF), 'emoji': (0x1F300, 0x1FAFF), 'hanB': (0x20000, 0x2A6DF),
@@ -38,7 +39,7 @@ def tiktoken_oracle(name):
             _, i = min(pairs)
             parts[i:i + 2] = [parts[i] + parts[i + 1]]
         return len(parts)
-    return (lambda bs: bs in rank), bpe
+    return (lambda bs: bs in rank), bpe, None
 
 
 def hf_oracle(name):
@@ -61,10 +62,28 @@ def hf_oracle(name):
 
     def ntok(bs):
         return len(tok.model.tokenize(bs.decode('utf-8') if sp else ''.join(B2U[x] for x in bs)))
-    return has, ntok
+
+    def real(ch):  # token count from the tokenizer itself when its normaliser rewrites the character, else None
+        if sp or tok.normalizer is None or tok.normalizer.normalize_str(ch) == ch:
+            return None
+        return len(tok.encode(ch, add_special_tokens=False).ids)
+    return has, ntok, real
 
 
-def oracle_stats(has, ntok):
+def char_fn(has, ntok, real):
+    """(is whole, tokens) for one character on its own."""
+    def f(ch):
+        n = real(ch) if real else None
+        if n is not None:
+            return n == 1, n
+        bs = ch.encode()
+        w = has(bs)
+        return w, 1 if w else ntok(bs)
+    return f
+
+
+def oracle_stats(has, ntok, real):
+    char = char_fn(has, ntok, real)
     out = {}
     for bid, (lo, hi) in BLOCKS.items():
         assigned = whole = tok = prefix_rows = prefixable = 0
@@ -78,10 +97,9 @@ def oracle_stats(has, ntok):
                 if unicodedata.category(chr(cp)) in ('Cn', 'Cs', 'Co'):
                     continue
                 assigned += 1
-                bs = chr(cp).encode()
-                w = has(bs)
+                w, n = char(chr(cp))
                 whole += w
-                tok += 1 if w else ntok(bs)
+                tok += n
                 if w:
                     whole_cps.append(cp)
         out[bid] = dict(assigned=assigned, whole=whole, tok=tok, prefixRows=prefix_rows, prefixable=prefixable, wholeCps=whole_cps)
@@ -93,7 +111,8 @@ def main(names):
     fail = 0
     for name in names:
         js = json.loads(subprocess.run(['node', str(HERE / 'map_cli.cjs'), name], capture_output=True, text=True, check=True).stdout)
-        exp = oracle_stats(*(tiktoken_oracle(name) if name in TIKTOKEN else hf_oracle(name)))
+        orc = tiktoken_oracle(name) if name in TIKTOKEN else hf_oracle(name)
+        exp = oracle_stats(*orc)
         bad, notes = [], []
         for bid, e in exp.items():
             g = js[bid]
@@ -107,18 +126,18 @@ def main(names):
                 notes.append(f"{bid}: assigned {g['assigned']} (JS) vs {e['assigned']} (Python), Unicode version difference")
             elif g['tok'] != e['tok']:
                 bad.append(f"{bid}: total tokens {g['tok']} vs {e['tok']}")
-        has = (tiktoken_oracle(name) if name in TIKTOKEN else hf_oracle(name))[0]
+        whole_of = lambda ch, f=char_fn(*orc): f(ch)[0]
         # Coverage tab: weighted coverage from docs/coverage.json vs the oracle and docs/freq.json
         freq = json.load(open(DOCS / 'freq.json'))['scripts']
         cov = {r['script']: r for r in json.load(open(DOCS / 'coverage.json'))['rows'] if r['tokenizer'] == name}
         for sid, F in freq.items():
-            exp_w = sum(c for cp, c in F['chars'] if has(chr(cp).encode())) / F['total']
+            exp_w = sum(c for cp, c in F['chars'] if whole_of(chr(cp))) / F['total']
             if abs(cov[sid]['weighted'] - exp_w) > 1e-9:
                 bad.append(f"coverage {sid}: weighted {cov[sid]['weighted']:.6f} vs {exp_w:.6f}")
         # whole of Unicode (the overview): compare characters assigned in both Unicode versions
         ow = set(js['_overview']['wholeCps'])
         py_assigned = [cp for cp in range(0x110000) if not 0xD800 <= cp <= 0xDFFF and unicodedata.category(chr(cp)) not in ('Cn', 'Co')]
-        ew = {cp for cp in py_assigned if has(chr(cp).encode())}
+        ew = {cp for cp in py_assigned if whole_of(chr(cp))}
         ow_common = {cp for cp in ow if unicodedata.category(chr(cp)) not in ('Cn', 'Co')}
         if ow_common != ew:
             bad.append(f'overview: whole sets differ ({len(ow_common ^ ew)} chars, e.g. {sorted(ow_common ^ ew)[:3]})')

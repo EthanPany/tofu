@@ -23,8 +23,7 @@ for (let cp = 0; cp < 0x110000; cp++) {
   if (cp >= 0xD800 && cp <= 0xDFFF) continue;
   const ch = String.fromCodePoint(cp);
   if (ByteMap.NONCHAR.test(ch)) continue;
-  const b = enc.encode(ch);
-  if (keys.has(BPE.key(b, 0, b.length))) overviewWhole.push(cp);
+  if (ByteMap.wholeChar(V, ch, keys)) overviewWhole.push(cp);
 }
 if (overviewWhole.length !== O.totW) throw new Error('overview total disagrees with its own per-group counts');
 out._overview = { totA: O.totA, totW: O.totW, wholeCps: overviewWhole };

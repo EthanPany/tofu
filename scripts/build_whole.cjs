@@ -38,7 +38,7 @@ const count = r => { let n = 0; for (let i = 1; i < r.length; i += 2) n += r[i];
 for (const e of ENC) {
   const V = BPE.load(JSON.parse(fs.readFileSync(path.join(DOCS, e + '.json'), 'utf8')));
   const keys = ByteMap.vocabKeys(V);
-  out.whole[e] = runs(cp => { if (!isAssigned(cp)) return false; const b = utf8.encode(String.fromCodePoint(cp)); return keys.has(BPE.key(b, 0, b.length)); });
+  out.whole[e] = runs(cp => { if (!isAssigned(cp)) return false; return ByteMap.wholeChar(V, String.fromCodePoint(cp), keys); });
   out.frag[e] = rowRuns(g => ByteMap.isFragmentPrefix(V, ByteMap.rowPrefix(g << 6)));
   const O = ByteMap.overviewData(V);
   // the same rows bytemap.js marks, checked on the Han block
