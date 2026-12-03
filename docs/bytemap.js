@@ -12,7 +12,7 @@
   // Featured scripts: the blocks the paper talks about, with the languages that use them.
   const FEATURED = [
     { id: 'ascii',      lo: 0x0000,  hi: 0x007F,  name: 'ASCII',                  langs: 'English letters, digits, punctuation' },
-    { id: 'latin',      lo: 0x0080,  hi: 0x024F,  name: 'Latin with accents',     langs: 'é ł ß ő: French, Polish, German, Hungarian…' },
+    { id: 'latin',      lo: 0x00C0,  hi: 0x024F,  name: 'Latin with accents',     langs: 'é ł ß ő: French, Polish, German, Hungarian…' },
     { id: 'greek',      lo: 0x0370,  hi: 0x03FF,  name: 'Greek',                  langs: 'Greek' },
     { id: 'cyrillic',   lo: 0x0400,  hi: 0x04FF,  name: 'Cyrillic',               langs: 'Russian, Ukrainian, Bulgarian, Serbian…' },
     { id: 'hebrew',     lo: 0x0590,  hi: 0x05FF,  name: 'Hebrew',                 langs: 'Hebrew, Yiddish' },
@@ -405,6 +405,15 @@
     }
     return V.keySet;
   }
+  // The one definition of "whole" the map, the coverage table and whole.json share: the tokenizer
+  // returns exactly one token for the character on its own. Without a normaliser that is "its UTF-8
+  // bytes are a vocabulary entry"; where the tokenizer rewrites the character first (Qwen3, NFC) the
+  // rewritten text is what gets encoded, as in the paper's Figure 4.
+  function wholeChar(V, ch, keys) {
+    if (V.normChar && V.normChar(ch) !== ch) return V.splitChar(ch).length === 1;
+    const b = utf8.encode(ch);
+    return (keys || vocabKeys(V)).has(BPE.key(b, 0, b.length));
+  }
   function rowPrefix(cp) {
     const b = utf8.encode(String.fromCodePoint(cp));
     return b.subarray(0, b.length - 1);
@@ -440,8 +449,7 @@
         const ch = String.fromCodePoint(cp);
         if (NONCHAR.test(ch)) continue;
         assigned++;
-        const b = utf8.encode(ch);
-        const isWhole = keys.has(BPE.key(b, 0, b.length));
+        const isWhole = wholeChar(V, ch, keys);
         const n = isWhole ? 1 : V.splitChar(ch).length;
         state[i] = isWhole ? 1 : 2;
         ntok[i] = Math.min(255, n);
@@ -479,8 +487,7 @@
       for (let cp = g << 6; cp < (g + 1) << 6; cp++) {
         const ch = String.fromCodePoint(cp);
         if (NONCHAR.test(ch)) continue;
-        const b = utf8.encode(ch);
-        if (keys.has(BPE.key(b, 0, b.length))) whole[g]++;
+        if (wholeChar(V, ch, keys)) whole[g]++;
       }
       totW += whole[g];
     }
@@ -500,8 +507,8 @@
       const n = F.chars.length, isWhole = new Uint8Array(n), ntok = new Uint8Array(n);
       let wF = 0, tF = 0, topW = 0;
       F.chars.forEach(([cp, c], i) => {
-        const ch = String.fromCodePoint(cp), b = utf8.encode(ch);
-        const w = keys.has(BPE.key(b, 0, b.length));
+        const ch = String.fromCodePoint(cp);
+        const w = wholeChar(V, ch, keys);
         const t = w ? 1 : V.splitChar(ch).length;
         isWhole[i] = w ? 1 : 0;
         ntok[i] = Math.min(255, t);
@@ -520,7 +527,7 @@
     return (V.covCache[blk.id] = res);
   }
 
-  const api = { FEATURED, ALL, BLOCK, blockOf, utf8Len, NONCHAR, vocabKeys, rowPrefix, isTextToken, isFragmentPrefix, blockData, assignedGroups, overviewData, coverage, TOP };
+  const api = { FEATURED, ALL, BLOCK, blockOf, utf8Len, NONCHAR, vocabKeys, wholeChar, rowPrefix, isTextToken, isFragmentPrefix, blockData, assignedGroups, overviewData, coverage, TOP };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ByteMap = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

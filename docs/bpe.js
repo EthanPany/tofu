@@ -112,13 +112,21 @@
     V.setMerges = flat => { mergeFlat = flat; mergeRank = null; };
     V.encode = str => encode(V, str);
     // Tokens for one bare character: its UTF-8 bytes (or the character, for "sp") merged by BPE,
-    // with no normalisation, no pre-tokenisation and no leading '▁'. Used by the byte map, so map
-    // numbers don't depend on Mistral's start-of-text prefix.
+    // with no pre-tokenisation and no leading '▁'. Used by the byte map, so map numbers don't depend
+    // on Mistral's start-of-text prefix. See V.splitChar below for the tokenizer's own normalisation.
     // How token `id` was built: replay BPE on its own bytes (or characters, for "sp") and record each
     // merge. Returns a binary tree {id, left, right} with leaves {id} (bytes/characters), or null when
     // the token is not reachable by merges (special/added tokens, byte-fallback pieces).
     V.mergeTree = id => mergeTree(V, id);
-    V.splitChar = ch => (V.kind === 'sp' ? bpeSp(V, ch) : bpeBytes(V, utf8.encode(ch)));
+    // What the tokenizer itself does to a character before it looks anything up (Qwen3: NFC).
+    V.normChar = ch => (V.pre && V.pre.normalizer === 'NFC' ? ch.normalize('NFC') : ch);
+    // A character the normaliser rewrites (U+095F becomes U+092F U+093C) is measured on what the
+    // tokenizer really sees: the rewritten text, through pre-tokenisation and BPE, as encode() does.
+    V.splitChar = ch => {
+      const n = V.normChar(ch);
+      if (n !== ch) return V.kind === 'sp' ? (V.splitRes.length ? pretokenize(n, V.splitRes) : [n]).flatMap(p => bpeSp(V, p)) : encode(V, n);
+      return V.kind === 'sp' ? bpeSp(V, ch) : bpeBytes(V, utf8.encode(ch));
+    };
     return V;
   }
 

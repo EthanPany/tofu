@@ -20,6 +20,7 @@ TESTS = [
     '😀🎉 👍🏽 👨‍👩‍👧 🇨🇳 ≥ 1234567 3.14159 1,000,000',
     '𠀀𠀁𪚥 rare Ext-B 㐀㐁 Ext-A',
     'Café vs Café (NFC vs NFD) ﬁ ligature',
+    '\u095f \u09df \ufb2a \U0002f804 \u0f43 \u1fbb',  # single characters NFC rewrites (Qwen3 normalises)
     '  leading spaces\ttabs\r\nCRLF\n\n\nmany newlines   trailing  ',
     "DON'T You're I'LL we'd THEY'VE",
     'x' * 300 + ' ' + '中' * 50,
