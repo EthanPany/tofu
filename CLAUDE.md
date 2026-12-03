@@ -10,6 +10,7 @@ TOFU (written T▯FU, "Tokens or Fragments of UTF-8"; formerly Byte Pair Lens; t
 
 - Work on the `ethanpany` branch; merge to `master` via PR to publish.
 - `master` auto-deploys to GitHub Pages (branch `master`, folder `/docs`) at https://tofu-tokenizer-map.github.io/. Anything merged to `master` is public within a minute or two.
+- `docs/video/index.html` is a redirect, so the paper can cite https://tofu-tokenizer-map.github.io/video for the demo video; change the YouTube address there if the video is uploaded again.
 - Do **not** deploy to `byte-pair-lens.vercel.app`. It is deliberately kept on the original version during development and is not connected to the repo; it gets updated once, by hand, before submission.
 
 ## Commands
