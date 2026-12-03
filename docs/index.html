@@ -487,7 +487,7 @@ svapnaṃ ca vidyud abhraṃ ca evaṃ draṣṭavyaṃ saṃskṛtam" title="Th
 <script src="bpe.js?v=95626c6d4dff"></script>
 <script src="hfimport.js"></script>
 <script src="logos.js"></script>
-<script src="bytemap.js?v=7bdd791e8f06"></script>
+<script src="bytemap.js?v=eaeafc73a60d"></script>
 <script>
 (function(){
 const $=s=>document.querySelector(s);
@@ -1109,7 +1109,7 @@ const SHORTB={...Object.fromEntries(OVLABEL),...Object.fromEntries(MORE),ascii:'
   const box=$('#blocksearch'), pick=$('#findpick');
   const done=()=>{box.value='';pick.hidden=true;pick.innerHTML='';box.blur();};
   const say=t=>{pick.innerHTML=`<p>${t}</p>`;pick.hidden=false;};
-  const homeOf=cp=>{const b=ByteMap.blockOf(cp);return b?(ByteMap.FEATURED.find(q=>b.lo>=q.lo&&b.hi<=q.hi)||b):null;};
+  const homeOf=cp=>{const b=ByteMap.blockOf(cp);return b?(ByteMap.FEATURED.find(q=>cp>=q.lo&&cp<=q.hi)||b):null;};
   function goChar(cp){
     const b=homeOf(cp);
     if(!b){say(`${U(cp)} is not in any Unicode block.`);return;}

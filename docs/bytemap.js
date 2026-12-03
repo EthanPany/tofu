@@ -12,7 +12,7 @@
   // Featured scripts: the blocks the paper talks about, with the languages that use them.
   const FEATURED = [
     { id: 'ascii',      lo: 0x0000,  hi: 0x007F,  name: 'ASCII',                  langs: 'English letters, digits, punctuation' },
-    { id: 'latin',      lo: 0x0080,  hi: 0x024F,  name: 'Latin with accents',     langs: 'é ł ß ő: French, Polish, German, Hungarian…' },
+    { id: 'latin',      lo: 0x00C0,  hi: 0x024F,  name: 'Latin with accents',     langs: 'é ł ß ő: French, Polish, German, Hungarian…' },
     { id: 'greek',      lo: 0x0370,  hi: 0x03FF,  name: 'Greek',                  langs: 'Greek' },
     { id: 'cyrillic',   lo: 0x0400,  hi: 0x04FF,  name: 'Cyrillic',               langs: 'Russian, Ukrainian, Bulgarian, Serbian…' },
     { id: 'hebrew',     lo: 0x0590,  hi: 0x05FF,  name: 'Hebrew',                 langs: 'Hebrew, Yiddish' },
